@@ -49,12 +49,19 @@ float[] fireflyX = new float[maxFireflies];
 float[] fireflyY = new float[maxFireflies];
 float[] fireflyPhase = new float[maxFireflies];
 
+import processing.sound.*;
+
+SoundFile song;
+
 //Setup: Initialize a=Canvas and Scene Objects
 void setup() {
   size(420, 680);
   colorMode(RGB, 255);
   randomSeed(10);
-
+  song = new SoundFile(this, "song.mp3");
+  song.play();
+  song.loop();
+  
   // Initialize random star positions
   for (int i = 0; i < numStars; i++) {
     starX[i] = random(width);
