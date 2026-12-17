@@ -1,0 +1,331 @@
+/* Prject Title: Interactive Twilight Meadow
+Author: Aya-ay, Shyra Mae C.
+        Diator, Al-Hadzan M.
+Date: December 18, 2026
+Description: This is an interactive dusk vertical scenery featuring drifting clouds,
+             stars, swaing grass and reeds, and glowing fireflies controlled by the
+             mouse and keyboard.
+             
+Controls:
+     - Move mouse (Left or Right): Adjusts wind direction and strength
+     - Mouse Click: Spawns a glowing firefly at the cursor
+     - UP/DOWN Arrow Keys: Increases or decreases the cloud speed
+     - "C" Key: Clears all active fireflies
+     
+AI-Use Statement:
+     AI assistance was used to help debug syntax/brace structure, implement mouse
+     and keyboard interactivity, and organize formatting. All visual design choices,
+     color palettes, and scene layout were directed and customized by the authors.
+*/
+
+//Settings and Interaction Variables
+float cloudSpeed = 0.35;
+float windStrength = 10;
+
+// Star Arrays
+int numStars = 120;
+float[] starX = new float[numStars];
+float[] starY = new float[numStars];
+
+// Grass Arrays
+int grassCount = 300;
+float[] grassX = new float[grassCount];
+float[] grassY = new float[grassCount];
+float[] grassHeight = new float[grassCount];
+float[] grassWidth = new float[grassCount];
+float[] grassPhase = new float[grassCount];
+
+// Tall Reeds Arrays
+int reedCount = 18;
+float[] reedX = new float[reedCount];
+float[] reedY = new float[reedCount];
+float[] reedHeight = new float[reedCount];
+float[] reedPhase = new float[reedCount];
+
+// Interactive Fireflies (spawned on mouse click)
+int maxFireflies = 30;
+int fireflyCount = 0;
+float[] fireflyX = new float[maxFireflies];
+float[] fireflyY = new float[maxFireflies];
+float[] fireflyPhase = new float[maxFireflies];
+
+//Setup: Initialize a=Canvas and Scene Objects
+void setup() {
+  size(420, 680);
+  colorMode(RGB, 255);
+  randomSeed(10);
+
+  // Initialize random star positions
+  for (int i = 0; i < numStars; i++) {
+    starX[i] = random(width);
+    starY[i] = random(0, 450);
+  }
+
+  // Initialize random grass position, heights, and sways
+  for (int i = 0; i < grassCount; i++) {
+    grassX[i] = random(width);
+    grassY[i] = random(630, 700);
+    grassHeight[i] = random(35, 145);
+    grassWidth[i] = random(1, 2.5);
+    grassPhase[i] = random(TWO_PI);
+  }
+
+  // Initialize tall reeds position, heights, and sways
+  for (int i = 0; i < reedCount; i++) {
+    reedX[i] = random(width);
+    reedY[i] = random(640, 700);
+    reedHeight[i] = random(110, 210);
+    reedPhase[i] = random(TWO_PI);
+  }
+}
+
+// Main Draw Loops of Objects
+void draw() {
+  color topColor = color(76, 48, 125);       // Dark purple
+  color upperColor = color(139, 65, 125);    // Violet-pink
+  color middleColor = color(225, 85, 105);   // Pink-orange
+  color lowerColor = color(255, 112, 75);    // Sunset orange
+  color horizonColor = color(255, 181, 75);  // Warm yellow-orange
+
+  strokeWeight(1);
+
+  // Background Gradient
+  for (int y = 0; y < height; y++) {
+    color c;
+
+    if (y < 250) {
+      float inter = map(y, 0, 250, 0, 1);
+      c = lerpColor(topColor, upperColor, inter);
+    }
+    else if (y < 450) {
+      float inter = map(y, 250, 450, 0, 1);
+      c = lerpColor(upperColor, middleColor, inter);
+    }
+    else if (y < 620) {
+      float inter = map(y, 450, 620, 0, 1);
+      c = lerpColor(middleColor, lowerColor, inter);
+    }
+    else {
+      float inter = map(y, 620, 720, 0, 1);
+      c = lerpColor(lowerColor, horizonColor, inter);
+    }
+
+    stroke(c);
+    line(0, y, width, y);
+  }
+
+  // Mouse X controls wind direction & strength (-22 to +22)
+  windStrength = map(mouseX, 0, width, -22, 22);
+
+  // STARS (single clean loop)
+  noStroke();
+  fill(255, 255, 255, 200);
+  for (int i = 0; i < numStars; i++) {
+    ellipse(starX[i], starY[i], 2, 2);
+  }
+// Moving clouds
+  float cloud1 = (frameCount * cloudSpeed) % 1550 - 250;
+  float cloud2 = (frameCount * cloudSpeed * 0.7 + 650) % 1550 - 250;
+  float cloud3 = (frameCount * cloudSpeed * 0.5 + 1100) % 1550 - 250;
+
+  drawCloud(cloud1, 110);
+  drawCloud(cloud2, 260);
+  drawCloud(cloud3, 180);
+  
+// Declaration of addditional draw functions
+  drawGrass();
+  drawReeds();
+  drawGround();
+  drawCrescentMoon();
+  drawFireflies();
+  drawUI();
+}
+
+// Spawn a glowing firefly at the cursor
+void mousePressed() {
+  int index = fireflyCount % maxFireflies;
+  fireflyX[index] = mouseX;
+  fireflyY[index] = mouseY;
+  fireflyPhase[index] = random(TWO_PI);
+  fireflyCount++;
+}
+
+// Cloud speed & clear fireflies
+void keyPressed() {
+  if (keyCode == UP) {
+    cloudSpeed = min(cloudSpeed + 0.25, 3.0);
+  }
+  else if (keyCode == DOWN) {
+    cloudSpeed = max(cloudSpeed - 0.25, 0.0);
+  }
+  else if (key == 'c' || key == 'C') {
+    fireflyCount = 0;
+  }
+}
+
+// Displays On Screen Instructions and Feedback
+void drawUI() {
+  noStroke();
+  fill(20, 18, 42, 175); // High-contrast dark backdrop
+  rect(14, 14, 245, 96, 8);
+
+  fill(255, 235, 170);
+  textSize(12);
+  textAlign(LEFT, TOP);
+  text("TWILIGHT MEADOW CONTROLS", 24, 22);
+
+  fill(245, 245, 255);
+  textSize(11);
+  text("Move Mouse: Control wind (" + nf(windStrength, 1, 1) + ")", 24, 42);
+  text("Click Anywhere: Add firefly (" + min(fireflyCount, maxFireflies) + "/" + maxFireflies + ")", 24, 58);
+  text("UP/DOWN: Cloud speed (" + nf(cloudSpeed, 1, 2) + ") | C: Clear", 24, 74);
+}
+
+// Draws the Fireflies
+void drawFireflies() {
+  noStroke();
+  int activeCount = min(fireflyCount, maxFireflies);
+
+  for (int i = 0; i < activeCount; i++) {
+    // Gentle floating motion + wind drift
+    fireflyX[i] += sin(frameCount * 0.03 + fireflyPhase[i]) * 0.6 + (windStrength * 0.03);
+    fireflyY[i] += cos(frameCount * 0.025 + fireflyPhase[i]) * 0.5;
+
+    // Wrap horizontally if blown off-screen
+    if (fireflyX[i] > width) fireflyX[i] = 0;
+    if (fireflyX[i] < 0) fireflyX[i] = width;
+
+    float pulse = map(sin(frameCount * 0.08 + fireflyPhase[i]), -1, 1, 80, 255);
+
+    // Outer warm glow
+    fill(255, 240, 120, pulse * 0.3);
+    ellipse(fireflyX[i], fireflyY[i], 14, 14);
+
+    // Bright core
+    fill(255, 255, 200, pulse);
+    ellipse(fireflyX[i], fireflyY[i], 4, 4);
+  }
+}
+
+// Draws the Crescent Moon 
+void drawCrescentMoon() {
+  float moonX = 340;
+  float moonY = 85;
+  float moonSize = 30;
+
+  noStroke();
+
+  // Outer glow
+  fill(255, 230, 165, 25);
+  ellipse(moonX, moonY, moonSize * 3.5, moonSize * 3.5);
+
+  fill(255, 230, 165, 35);
+  ellipse(moonX, moonY, moonSize * 2.5, moonSize * 2.5);
+
+  // Crescent shape
+  fill(255, 240, 190);
+  beginShape();
+  vertex(moonX, moonY - moonSize);
+  bezierVertex(
+    moonX + moonSize * 1.3, moonY - moonSize * 0.8,
+    moonX + moonSize * 1.3, moonY + moonSize * 0.8,
+    moonX, moonY + moonSize
+  );
+  bezierVertex(
+    moonX + moonSize * 0.25, moonY + moonSize * 0.4,
+    moonX + moonSize * 0.25, moonY - moonSize * 0.4,
+    moonX, moonY - moonSize
+  );
+  endShape(CLOSE);
+}
+
+// Draws Blocky Clouds
+void drawCloud(float x, float y) {
+  noStroke();
+  fill(190, 135, 180, 190);
+
+  // Main cloud body
+  rect(x, y + 35, 180, 35);
+  rect(x + 35, y + 5, 100, 35);
+  rect(x + 130, y + 25, 65, 35);
+  rect(x - 35, y + 25, 65, 35);
+
+  // Cloud highlights
+  fill(255, 170, 145, 210);
+  rect(x + 35, y + 5, 100, 8);
+  rect(x, y + 35, 180, 7);
+}
+
+// Draws Dark Ground
+void drawGround() {
+  noStroke();
+
+  fill(49, 53, 91);
+  rect(0, 635, width, 45);
+
+  fill(31, 39, 72);
+  rect(0, 660, width, 20);
+}
+
+// Draws Grass Blades (now responds to mouse windStrength)
+void drawGrass() {
+  for (int i = 0; i < grassCount; i++) {
+    float x = grassX[i];
+    float y = grassY[i];
+    float h = grassHeight[i];
+
+    float sway = windStrength + sin(frameCount * 0.025 + grassPhase[i]) * 6;
+
+    stroke(32, 42, 78);
+    strokeWeight(grassWidth[i]);
+    noFill();
+
+    bezier(
+      x, y,
+      x - 5 + sway * 0.3, y - h * 0.35,
+      x + sway * 0.5, y - h * 0.75,
+      x + sway, y - h
+    );
+  }
+}
+
+// Draws Tall Grass Reeds (now responds to mouse windStrength)
+void drawReeds() {
+  for (int i = 0; i < reedCount; i++) {
+    float x = reedX[i];
+    float y = reedY[i];
+    float h = reedHeight[i];
+
+    float sway = (windStrength * 1.3) + sin(frameCount * 0.02 + reedPhase[i]) * 8;
+
+    float tipX = x + sway;
+    float tipY = y - h;
+
+    stroke(27, 36, 72);
+    strokeWeight(2.5);
+    noFill();
+
+    bezier(
+      x, y,
+      x - 8 + sway * 0.3, y - h * 0.4,
+      x + sway * 0.4, y - h * 0.8,
+      tipX, tipY
+    );
+
+    // Feathery reed details
+    strokeWeight(1.5);
+
+    for (int j = 0; j < 8; j++) {
+      float side = (j - 4) * 3;
+
+      line(
+        tipX, tipY + j * 3,
+        tipX + side + sway * 0.1,
+        tipY - 8 + j * 4
+      );
+    }
+
+    line(tipX, tipY, tipX - 4, tipY - 12);
+    line(tipX, tipY, tipX + 5, tipY - 14);
+  }
+}
